@@ -30,6 +30,8 @@ jobs:
         run: cargo +stable test --locked
       - name: Test strict protocol compliance
         run: cargo +stable test --locked --features flowsdk/strict-protocol-compliance
+      - name: Test shared payload storage
+        run: cargo +stable test --locked --features flowsdk/shared-payloads
       - name: Clippy
         run: cargo +stable clippy --locked --all-targets -- -D warnings
 

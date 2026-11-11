@@ -74,9 +74,6 @@ name = "bytes"
 version = "1.12.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "fc652a48c352aef3ea3aed32080501cf3ef6ed5da78602a020c991775b0aff04"
-dependencies = [
- "serde",
-]
 
 [[package]]
 name = "clap"
@@ -136,9 +133,9 @@ dependencies = [
 
 [[package]]
 name = "flowsdk"
-version = "0.7.0"
+version = "0.8.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b6f9d63cce58427374482382b2c290fff670418b0033a0ecf2a1eb613737674b"
+checksum = "f5933cd3104b02e40f99c747970c47adb2740c1148115633e4bc7df9629358b7"
 dependencies = [
  "async-trait",
  "bytes",

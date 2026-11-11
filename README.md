@@ -5,8 +5,10 @@ performance. It accepts CONNECT and SUBSCRIBE, discards incoming PUBLISH data, a
 completes QoS 1/2 handshakes. It has no session store, routing, subscriber delivery,
 retained messages, Will delivery, authentication, TLS, or QUIC.
 
-The runtime enables `std` explicitly with default features disabled; tests also
-enable `async-client`.
+The runtime uses FlowSDK 0.8.1 with `std` explicitly enabled and default features
+disabled; tests also enable `async-client`. FlowSDK's `Payload` uses owned storage
+by default; `flowsdk/shared-payloads` opts into shared storage. The engine borrows
+packet bodies directly from its input buffer in either configuration.
 
 ```sh
 cd mqtt_tcp_server
@@ -137,6 +139,7 @@ same RawBody-depth checks without payload copies.
 # From this repository:
 cargo test --locked
 cargo test --locked --features flowsdk/strict-protocol-compliance
+cargo test --locked --features flowsdk/shared-payloads
 cargo clippy --locked --all-targets -- -D warnings
 ```
 

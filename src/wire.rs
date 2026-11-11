@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: MPL-2.0
 
-//! Private adapters for FlowSDK 0.7.0, which does not export the experimental
-//! server helpers. Incoming packets still use its layered parser; cursors only
-//! inspect acknowledgment-critical fields without full MQTT field validation.
+//! Private wire adapters over FlowSDK's layered parser. Incoming packets borrow
+//! their bodies from the engine buffer; cursors inspect acknowledgment-critical
+//! fields without full MQTT field validation.
 
 use flowsdk::mqtt_serde::{
     control_packet::ControlPacketType,
@@ -141,8 +141,10 @@ pub fn parse_raw_body_ref(buffer: &[u8]) -> Result<Option<(RawBodyRef<'_>, usize
 #[cfg(test)]
 mod tests {
     use super::*;
-    use bytes::Bytes;
-    use flowsdk::mqtt_serde::parser::leveled::{packet_frame_len, parse_raw_body};
+    use flowsdk::mqtt_serde::{
+        parser::leveled::{packet_frame_len, parse_raw_body},
+        Payload,
+    };
 
     #[test]
     fn declared_length_precedes_the_payload_and_rejects_invalid_vbi() {
@@ -159,14 +161,14 @@ mod tests {
     fn borrowed_adapter_matches_flowsdk_raw_body_for_every_type_and_flag() {
         for first in 0..=255 {
             let bytes = [first, 3, 0xff, 0, 0xff];
-            let owned = parse_raw_body(Bytes::copy_from_slice(&bytes));
+            let owned = parse_raw_body(Payload::from_iter(bytes));
             let borrowed = parse_raw_body_ref(&bytes);
             match (owned, borrowed) {
                 (Ok(LeveledParseOk::Packet(ParsedPacket::RawBody(a), n)), Ok(Some((b, m)))) => {
                     assert_eq!(n, m);
                     assert_eq!(a.packet_type, b.packet_type);
                     assert_eq!(a.flags, b.flags);
-                    assert_eq!(a.remaining.as_ref(), b.remaining);
+                    assert_eq!(&a.remaining[..], b.remaining);
                     for prefix in 1..bytes.len() {
                         assert!(parse_raw_body_ref(&bytes[..prefix]).unwrap().is_none());
                     }
