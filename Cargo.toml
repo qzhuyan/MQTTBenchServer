@@ -6,7 +6,7 @@ license = "MPL-2.0"
 description = "Stateless MQTT TCP acknowledgment server for client performance tests"
 
 [dependencies]
-flowsdk = { version = "=0.8.1", default-features = false, features = ["std"] }
+flowsdk = { version = "=0.8.5", default-features = false, features = ["std"] }
 bytes = "1"
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "io-util", "signal", "time", "sync"] }
 clap = { version = "4.5", features = ["derive"] }
@@ -16,5 +16,5 @@ hyper-util = { version = "0.1", features = ["tokio"] }
 http-body-util = "0.1"
 
 [dev-dependencies]
-flowsdk = { version = "=0.8.1", default-features = false, features = ["async-client"] }
+flowsdk = { version = "=0.8.5", default-features = false, features = ["async-client"] }
 async-trait = "0.1"

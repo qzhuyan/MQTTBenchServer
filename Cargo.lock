@@ -133,9 +133,9 @@ dependencies = [
 
 [[package]]
 name = "flowsdk"
-version = "0.8.1"
+version = "0.8.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f5933cd3104b02e40f99c747970c47adb2740c1148115633e4bc7df9629358b7"
+checksum = "35ef995345e7ac23aad99a3f906ce0d9833c77cdab27197bdf8c312fb71de8e8"
 dependencies = [
  "async-trait",
  "bytes",

@@ -5,7 +5,7 @@ performance. It accepts CONNECT and SUBSCRIBE, discards incoming PUBLISH data, a
 completes QoS 1/2 handshakes. It has no session store, routing, subscriber delivery,
 retained messages, Will delivery, authentication, TLS, or QUIC.
 
-The runtime uses FlowSDK 0.8.1 with `std` explicitly enabled and default features
+The runtime uses FlowSDK 0.8.5 with `std` explicitly enabled and default features
 disabled; tests also enable `async-client`. FlowSDK's `Payload` uses owned storage
 by default; `flowsdk/shared-payloads` opts into shared storage. The engine borrows
 packet bodies directly from its input buffer in either configuration.
