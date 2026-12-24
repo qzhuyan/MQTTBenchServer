@@ -62,8 +62,11 @@ pub struct PerfServerEngine {
 impl PerfServerEngine {
     pub fn new(config: PerfServerConfig) -> Result<Self, PerfServerError> {
         config.validate().map_err(PerfServerError::Config)?;
-        Ok(Self {
-            // Pending connections need no engine buffers. Allocate on first use.
+        Ok(Self::empty(config))
+    }
+
+    fn empty(config: PerfServerConfig) -> Self {
+        Self {
             input: Vec::new(),
             output: Vec::new(),
             config,
@@ -71,7 +74,47 @@ impl PerfServerEngine {
             version: 0,
             output_pos: 0,
             stats: PerfServerStats::default(),
-        })
+        }
+    }
+
+    // TcpServer validates its configuration once at bind. Reinitialize every
+    // field for this connection, carrying over only empty allocations.
+    pub(crate) fn for_tcp(
+        config: &PerfServerConfig,
+        version: Option<u8>,
+        spare: Option<Box<Self>>,
+    ) -> Box<Self> {
+        let mut engine = Self::empty(config.clone());
+        if let Some(version) = version {
+            engine.phase = Phase::Active;
+            engine.version = version;
+        }
+        let Some(mut slot) = spare else {
+            return Box::new(engine);
+        };
+        debug_assert!(slot.input.is_empty() && slot.output.is_empty());
+        std::mem::swap(&mut engine.input, &mut slot.input);
+        std::mem::swap(&mut engine.output, &mut slot.output);
+        *slot = engine;
+        slot
+    }
+
+    // The version is sufficient to resume only at a clean packet boundary.
+    pub(crate) fn idle_version(&self) -> Option<u8> {
+        (self.phase == Phase::Active && self.input.is_empty() && self.output.is_empty())
+            .then_some(self.version)
+    }
+
+    pub(crate) fn fits_cache(&self) -> bool {
+        let limits = PerfServerConfig::default();
+        self.input.capacity() <= limits.max_frame_bytes
+            && self.output.capacity() <= limits.max_output_bytes
+    }
+
+    // The TCP driver publishes each batch once. Standalone engines keep
+    // cumulative stats through the public stats() interface.
+    pub(crate) fn take_stats(&mut self) -> PerfServerStats {
+        std::mem::take(&mut self.stats)
     }
 
     pub fn feed(&mut self, bytes: &[u8]) -> Result<PerfProgress, PerfServerError> {
