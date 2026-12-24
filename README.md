@@ -54,19 +54,23 @@ output storage, and admits the body only after checking its declared size. A
 response must fit the configured output limit; temporary output backpressure
 pauses processing without losing or duplicating responses.
 
-Per-connection buffers favor low memory usage:
+The TCP driver keeps the negotiated protocol version between packets. Once a
+frame is complete and its replies are written, the connection can release the
+parser and its buffers. Partial frames, unread input and pending writes stay
+with their connection until consumed. Each runtime thread can reuse one read
+buffer and one empty engine. Socket state, the Tokio task and kernel memory
+still contribute to the cost of each idle client.
 
-| Buffer           | Default allocation                                                                           |
-|------------------|----------------------------------------------------------------------------------------------|
-| TCP read scratch | 1 KiB, configured with `--read-buffer-bytes` (1–1,048,576 bytes); capped at the frame limit. |
-| Engine input     | No allocation before traffic; starts at 64 bytes, then grows with received data up to the checked frame limit. |
-| Engine output    | No allocation before a reply; starts at 64 bytes and grows as needed for reply batches.      |
+| Buffer | Allocation and reuse |
+|---|---|
+| TCP read scratch | `--read-buffer-bytes` limits each read to 1 KiB by default, configurable from 1 to 1,048,576 bytes and capped by the frame limit. Waiting sockets share the worker's spare allocation. |
+| Engine input | Starts at up to 64 bytes on first use and grows with received data. |
+| Engine output | Starts at up to 64 bytes on the first small reply and grows with reply batches. |
 
-With a short CONNECT and small replies, these buffers use 1,152 bytes in total,
-down from 9,472 bytes. This excludes task/socket state and allocator overhead.
-The 8 KiB frame/input and 64 KiB output settings are limits, not upfront allocations.
-Larger frames and reply batches grow the engine buffers; capacity is reused until
-connection close to avoid allocating on every publication.
+The worker cache accepts only empty engines with input capacity at most 8 KiB
+and output capacity at most 64 KiB. Larger allocations are released at the
+next idle boundary. The standalone `PerfServerEngine` API retains its own
+buffers and cumulative statistics across calls.
 
 The parser rejects frames over 8 KiB by default (including headers, topic, and
 payload). To permit larger frames, set both limits, for example:

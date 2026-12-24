@@ -136,34 +136,22 @@ impl BrokerMetrics {
     pub(crate) fn error(&self) {
         self.connection_errors.fetch_add(1, Relaxed);
     }
-    pub(crate) fn publish_delta(&self, now: &PerfServerStats, old: &mut PerfServerStats) {
-        for (metric, current, previous) in [
-            (&self.conn_rcvd, now.conn_rcvd, old.conn_rcvd),
-            (&self.pub_rcvd, now.pub_rcvd, old.pub_rcvd),
-            (&self.sub_rcvd, now.sub_rcvd, old.sub_rcvd),
-            (&self.packets_rcvd, now.packets_rcvd, old.packets_rcvd),
-            (&self.pubrel_rcvd, now.pubrel_rcvd, old.pubrel_rcvd),
-            (
-                &self.subscribe_entries,
-                now.subscribe_entries,
-                old.subscribe_entries,
-            ),
-            (
-                &self.response_bytes_written,
-                now.response_bytes_written,
-                old.response_bytes_written,
-            ),
-        ] {
-            if current != previous {
-                metric.fetch_add(current - previous, Relaxed);
+    pub(crate) fn publish(&self, batch: PerfServerStats) {
+        for (metric, count) in [
+            (&self.conn_rcvd, batch.conn_rcvd),
+            (&self.pub_rcvd, batch.pub_rcvd),
+            (&self.sub_rcvd, batch.sub_rcvd),
+            (&self.packets_rcvd, batch.packets_rcvd),
+            (&self.pubrel_rcvd, batch.pubrel_rcvd),
+            (&self.subscribe_entries, batch.subscribe_entries),
+            (&self.response_bytes_written, batch.response_bytes_written),
+        ]
+        .into_iter()
+        .chain(self.pub_rcvd_by_qos.iter().zip(batch.pub_rcvd_by_qos))
+        {
+            if count != 0 {
+                metric.fetch_add(count, Relaxed);
             }
         }
-        for i in 0..3 {
-            let delta = now.pub_rcvd_by_qos[i] - old.pub_rcvd_by_qos[i];
-            if delta != 0 {
-                self.pub_rcvd_by_qos[i].fetch_add(delta, Relaxed);
-            }
-        }
-        *old = *now;
     }
 }
